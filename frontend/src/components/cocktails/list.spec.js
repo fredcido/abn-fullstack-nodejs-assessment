@@ -1,5 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { vuetifyPlugin } from '@/test-utils';
 import List from './list.vue';
 
 const mockCocktails = [
@@ -19,6 +20,7 @@ describe('Cocktail List', () => {
   function mountList() {
     return mount(List, {
       global: {
+        plugins: [vuetifyPlugin()],
         provide: { api },
         stubs: { 'router-link': { template: '<a><slot /></a>' } },
       },
@@ -29,15 +31,13 @@ describe('Cocktail List', () => {
     const wrapper = mountList();
     await flushPromises();
 
-    const items = wrapper.findAll('li');
-    expect(items).toHaveLength(2);
-    expect(items[0].text()).toContain('Mojito');
-    expect(items[1].text()).toContain('Nojito');
+    expect(wrapper.text()).toContain('Mojito');
+    expect(wrapper.text()).toContain('Nojito');
   });
 
   it('shows loading state initially', () => {
     const wrapper = mountList();
-    expect(wrapper.text()).toContain('Loading...');
+    expect(wrapper.find('.v-progress-linear').exists()).toBe(true);
   });
 
   it('shows error when fetch fails', async () => {
@@ -53,8 +53,9 @@ describe('Cocktail List', () => {
     const wrapper = mountList();
     await flushPromises();
 
-    await wrapper.find('#search').setValue('mint');
-    await wrapper.find('#search').trigger('input');
+    const input = wrapper.find('input#search');
+    await input.setValue('mint');
+    await input.trigger('input');
 
     await vi.advanceTimersByTimeAsync(300);
     await flushPromises();

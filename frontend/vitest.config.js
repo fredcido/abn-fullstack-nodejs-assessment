@@ -7,6 +7,12 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     globals: true,
+    css: false,
+    server: {
+      deps: {
+        inline: ['vuetify'],
+      },
+    },
   },
   resolve: {
     alias: {

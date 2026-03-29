@@ -1,5 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { vuetifyPlugin } from '@/test-utils';
 import Detail from './detail.vue';
 
 vi.mock('vue-router', () => ({
@@ -17,6 +18,7 @@ describe('Cocktail Detail', () => {
   let api;
 
   beforeEach(() => {
+    vi.restoreAllMocks();
     api = {
       getCocktail: vi.fn().mockResolvedValue(mockCocktail),
     };
@@ -25,6 +27,7 @@ describe('Cocktail Detail', () => {
   function mountDetail() {
     return mount(Detail, {
       global: {
+        plugins: [vuetifyPlugin()],
         provide: { api },
         stubs: { 'router-link': { template: '<a><slot /></a>' } },
       },
@@ -49,7 +52,6 @@ describe('Cocktail Detail', () => {
 
   it('shows error when fetch fails', async () => {
     api.getCocktail.mockRejectedValue(new Error('Not found'));
-
     const wrapper = mountDetail();
     await flushPromises();
 
@@ -58,6 +60,6 @@ describe('Cocktail Detail', () => {
 
   it('shows loading state initially', () => {
     const wrapper = mountDetail();
-    expect(wrapper.text()).toContain('Loading...');
+    expect(wrapper.find('.v-progress-linear').exists()).toBe(true);
   });
 });

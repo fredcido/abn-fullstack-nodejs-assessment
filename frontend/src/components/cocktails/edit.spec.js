@@ -1,5 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { vuetifyPlugin } from '@/test-utils';
 import Edit from './edit.vue';
 
 const mockCocktail = {
@@ -31,6 +32,7 @@ describe('Edit Cocktail', () => {
   function mountEdit() {
     return mount(Edit, {
       global: {
+        plugins: [vuetifyPlugin()],
         provide: { api },
       },
     });
@@ -39,17 +41,19 @@ describe('Edit Cocktail', () => {
   it('loads cocktail data into the form', async () => {
     const wrapper = mountEdit();
     await flushPromises();
+    await wrapper.vm.$nextTick();
 
-    expect(wrapper.find('#title').element.value).toBe('Virgin Mojito');
-    expect(wrapper.find('#description').element.value).toBe('Minty and fresh');
+    expect(wrapper.find('input#title').element.value).toBe('Virgin Mojito');
+    expect(wrapper.find('textarea#description').element.value).toBe('Minty and fresh');
   });
 
   it('shows success message and redirects after update', async () => {
     vi.useFakeTimers();
     const wrapper = mountEdit();
     await flushPromises();
+    await wrapper.vm.$nextTick();
 
-    await wrapper.find('#title').setValue('Updated Mojito');
+    await wrapper.find('input#title').setValue('Updated Mojito');
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
@@ -69,8 +73,9 @@ describe('Edit Cocktail', () => {
     api.updateCocktail.mockRejectedValue(new Error('A cocktail with this title already exists'));
     const wrapper = mountEdit();
     await flushPromises();
+    await wrapper.vm.$nextTick();
 
-    await wrapper.find('#title').setValue('Nojito');
+    await wrapper.find('input#title').setValue('Nojito');
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
@@ -79,6 +84,6 @@ describe('Edit Cocktail', () => {
 
   it('shows loading state initially', () => {
     const wrapper = mountEdit();
-    expect(wrapper.text()).toContain('Loading...');
+    expect(wrapper.find('.v-progress-linear').exists()).toBe(true);
   });
 });
