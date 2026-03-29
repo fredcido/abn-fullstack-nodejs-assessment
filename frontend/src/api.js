@@ -1,12 +1,12 @@
 const BASE_URL = 'http://localhost:3000';
 
 export default {
-  async getCocktails(search) {
-    let url = `${BASE_URL}/cocktails`;
-    if (search) {
-      url += `?search=${encodeURIComponent(search)}`;
-    }
-    const response = await fetch(url);
+  async getCocktails({ search, page = 1, limit = 10 } = {}) {
+    const params = new URLSearchParams();
+    if (search) params.set('search', search);
+    params.set('page', String(page));
+    params.set('limit', String(limit));
+    const response = await fetch(`${BASE_URL}/cocktails?${params}`);
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }

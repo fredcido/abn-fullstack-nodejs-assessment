@@ -16,6 +16,9 @@
         id="price"
         label="Price"
         type="number"
+        min="0"
+        step="0.01"
+        prefix="€"
         variant="outlined"
         required
         class="mb-2"

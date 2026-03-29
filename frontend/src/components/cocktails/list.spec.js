@@ -8,12 +8,20 @@ const mockCocktails = [
   { id: 2, title: 'Nojito', description: 'No alcohol', price: 3.5 },
 ];
 
+const mockResponse = {
+  items: mockCocktails,
+  total: 2,
+  page: 1,
+  limit: 10,
+  totalPages: 1,
+};
+
 describe('Cocktail List', () => {
   let api;
 
   beforeEach(() => {
     api = {
-      getCocktails: vi.fn().mockResolvedValue(mockCocktails),
+      getCocktails: vi.fn().mockResolvedValue(mockResponse),
     };
   });
 
@@ -61,6 +69,45 @@ describe('Cocktail List', () => {
     await flushPromises();
     vi.useRealTimers();
 
-    expect(api.getCocktails).toHaveBeenCalledWith('mint');
+    expect(api.getCocktails).toHaveBeenCalledWith({ search: 'mint', page: 1 });
+  });
+
+  it('resets to page 1 when searching', async () => {
+    vi.useFakeTimers();
+    const wrapper = mountList();
+    await flushPromises();
+
+    wrapper.vm.page = 3;
+
+    const input = wrapper.find('input#search');
+    await input.setValue('mint');
+    await input.trigger('input');
+
+    await vi.advanceTimersByTimeAsync(300);
+    await flushPromises();
+    vi.useRealTimers();
+
+    expect(wrapper.vm.page).toBe(1);
+  });
+
+  it('does not show pagination when only one page', async () => {
+    const wrapper = mountList();
+    await flushPromises();
+
+    expect(wrapper.find('.v-pagination').exists()).toBe(false);
+  });
+
+  it('shows pagination when multiple pages', async () => {
+    api.getCocktails.mockResolvedValue({
+      items: mockCocktails,
+      total: 25,
+      page: 1,
+      limit: 10,
+      totalPages: 3,
+    });
+    const wrapper = mountList();
+    await flushPromises();
+
+    expect(wrapper.find('.v-pagination').exists()).toBe(true);
   });
 });

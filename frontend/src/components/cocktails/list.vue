@@ -25,6 +25,13 @@
           <v-list-item-subtitle>{{ item.price }}€</v-list-item-subtitle>
         </v-list-item>
       </v-list>
+      <v-pagination
+        v-if="totalPages > 1"
+        v-model="page"
+        :length="totalPages"
+        class="mt-4"
+        @update:model-value="onPageChange"
+      />
     </div>
   </div>
 </template>
@@ -40,11 +47,18 @@ export default {
     const loading = ref(true);
     const error = ref(null);
     const search = ref('');
+    const page = ref(1);
+    const totalPages = ref(1);
     let debounceTimer = null;
 
     const fetchData = async () => {
       try {
-        data.value = await api.getCocktails(search.value || undefined);
+        const response = await api.getCocktails({
+          search: search.value || undefined,
+          page: page.value,
+        });
+        data.value = response.items;
+        totalPages.value = response.totalPages;
       } catch (err) {
         error.value = err.message;
       } finally {
@@ -54,11 +68,19 @@ export default {
 
     const onSearch = () => {
       clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(fetchData, 300);
+      debounceTimer = setTimeout(() => {
+        page.value = 1;
+        fetchData();
+      }, 300);
     };
 
     const onClear = () => {
       search.value = '';
+      page.value = 1;
+      fetchData();
+    };
+
+    const onPageChange = () => {
       fetchData();
     };
 
@@ -69,8 +91,11 @@ export default {
       loading,
       error,
       search,
+      page,
+      totalPages,
       onSearch,
       onClear,
+      onPageChange,
     };
   },
 };

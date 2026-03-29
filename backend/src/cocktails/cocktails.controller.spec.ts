@@ -30,21 +30,24 @@ describe('CocktailsController', () => {
   });
 
   describe('GET /cocktails', () => {
-    it('should return all cocktails', async () => {
+    it('should return paginated cocktails', async () => {
       const cocktails = [
         { id: 1, title: 'Mojito', description: 'Minty', price: 5 },
       ];
-      vi.spyOn(service, 'findAll').mockResolvedValue(cocktails as any);
+      vi.spyOn(service, 'findAll').mockResolvedValue({ items: cocktails, total: 1 } as any);
 
       const result = await controller.searchCocktails();
-      expect(result).toEqual(cocktails);
+      expect(result.items).toEqual(cocktails);
+      expect(result.total).toBe(1);
+      expect(result.page).toBe(1);
+      expect(result.totalPages).toBe(1);
     });
 
-    it('should pass search query to service', async () => {
-      vi.spyOn(service, 'findAll').mockResolvedValue([]);
+    it('should pass search, page and limit to service', async () => {
+      vi.spyOn(service, 'findAll').mockResolvedValue({ items: [], total: 0 } as any);
 
-      await controller.searchCocktails('mint');
-      expect(service.findAll).toHaveBeenCalledWith('mint');
+      await controller.searchCocktails('mint', '2', '5');
+      expect(service.findAll).toHaveBeenCalledWith('mint', 2, 5);
     });
   });
 

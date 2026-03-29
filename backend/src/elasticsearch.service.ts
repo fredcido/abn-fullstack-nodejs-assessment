@@ -49,10 +49,12 @@ export class ElasticSearch {
     });
   }
 
-  async search(query: string): Promise<number[]> {
+  async search(query: string, size = 10, from = 0): Promise<{ ids: number[]; total: number }> {
     const result = await this.client.search({
       index: INDEX,
       body: {
+        from,
+        size,
         query: {
           multi_match: {
             query,
@@ -63,6 +65,13 @@ export class ElasticSearch {
       },
     });
 
-    return result.hits.hits.map((hit) => Number(hit._id));
+    const total = typeof result.hits.total === 'number'
+      ? result.hits.total
+      : result.hits.total.value;
+
+    return {
+      ids: result.hits.hits.map((hit) => Number(hit._id)),
+      total,
+    };
   }
 }

@@ -20,13 +20,18 @@ export class CocktailsService implements OnModuleInit {
     }
   }
 
-  async findAll(search?: string): Promise<Cocktails[]> {
+  async findAll(search?: string, page = 1, limit = 10): Promise<{ items: Cocktails[]; total: number }> {
+    const skip = (page - 1) * limit;
+
     if (search) {
-      const ids = await this.elasticSearch.search(search);
-      if (ids.length === 0) return [];
-      return this.usersRepository.find({ where: { id: In(ids) } });
+      const { ids, total } = await this.elasticSearch.search(search, limit, skip);
+      if (ids.length === 0) return { items: [], total: 0 };
+      const items = await this.usersRepository.find({ where: { id: In(ids) } });
+      return { items, total };
     }
-    return this.usersRepository.find();
+
+    const [items, total] = await this.usersRepository.findAndCount({ skip, take: limit });
+    return { items, total };
   }
 
   findOne(id: number): Promise<Cocktails | null> {
