@@ -1,11 +1,16 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { waitFor, screen, fireEvent } from '@testing-library/vue';
+import { renderWithVuetify } from '@/test-utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { vuetifyPlugin } from '@/test-utils';
 import New from './new.vue';
+
+const mockRouter = { push: vi.fn() };
+
+vi.mock('vue-router', () => ({
+  useRouter: () => mockRouter,
+}));
 
 describe('New Cocktail', () => {
   let api;
-  const mockRouter = { push: vi.fn() };
 
   beforeEach(() => {
     api = {
@@ -14,58 +19,56 @@ describe('New Cocktail', () => {
     mockRouter.push.mockReset();
   });
 
-  function mountNew() {
-    return mount(New, {
+  function renderNew() {
+    return renderWithVuetify(New, {
       global: {
-        plugins: [vuetifyPlugin()],
         provide: { api },
-        mocks: { $router: mockRouter },
       },
     });
   }
 
   it('renders the form fields', () => {
-    const wrapper = mountNew();
-
-    expect(wrapper.find('input#title').exists()).toBe(true);
-    expect(wrapper.find('input#price').exists()).toBe(true);
-    expect(wrapper.find('textarea#description').exists()).toBe(true);
+    renderNew();
+    expect(screen.getByLabelText('Title')).toBeInTheDocument();
+    expect(screen.getByLabelText('Price')).toBeInTheDocument();
+    expect(screen.getByLabelText('Description')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeInTheDocument();
   });
 
-  it('shows success message and redirects after submit', async () => {
-    vi.useFakeTimers();
-    const wrapper = mountNew();
-    await wrapper.find('input#title').setValue('Test Cocktail');
-    await wrapper.find('input#price').setValue('5');
-    await wrapper.find('textarea#description').setValue('A test');
-    await wrapper.find('form').trigger('submit');
-    await flushPromises();
+  it('redirects to list after submit', async () => {
+    renderNew();
 
-    expect(wrapper.text()).toContain('Cocktail "Test Cocktail" created successfully!');
+    await fireEvent.update(screen.getByLabelText('Title'), 'Test Cocktail');
+    await fireEvent.update(screen.getByLabelText('Price'), '5');
+    await fireEvent.update(screen.getByLabelText('Description'), 'A test');
+    await fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
 
-    await vi.advanceTimersByTimeAsync(1500);
-    expect(mockRouter.push).toHaveBeenCalledWith('/');
-    vi.useRealTimers();
+    await waitFor(() => {
+      expect(mockRouter.push).toHaveBeenCalledWith('/');
+    });
   });
 
   it('displays error on duplicate title', async () => {
     api.createCocktail.mockRejectedValue(new Error('A cocktail with this title already exists'));
+    renderNew();
 
-    const wrapper = mountNew();
-    await wrapper.find('input#title').setValue('Nojito');
-    await wrapper.find('input#price').setValue('4');
-    await wrapper.find('textarea#description').setValue('Dup');
-    await wrapper.find('form').trigger('submit');
-    await flushPromises();
+    await fireEvent.update(screen.getByLabelText('Title'), 'Nojito');
+    await fireEvent.update(screen.getByLabelText('Price'), '4');
+    await fireEvent.update(screen.getByLabelText('Description'), 'Dup');
+    await fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
 
-    expect(wrapper.text()).toContain('A cocktail with this title already exists');
+    await waitFor(() => {
+      expect(screen.getByText('A cocktail with this title already exists')).toBeInTheDocument();
+    });
   });
 
   it('does not submit when form is empty', async () => {
-    const wrapper = mountNew();
-    await wrapper.find('form').trigger('submit');
-    await flushPromises();
+    renderNew();
+    await fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
 
+    await waitFor(() => {
+      expect(screen.getByText('Title is required')).toBeInTheDocument();
+    });
     expect(api.createCocktail).not.toHaveBeenCalled();
   });
 
@@ -74,17 +77,21 @@ describe('New Cocktail', () => {
       .mockRejectedValueOnce(new Error('Error'))
       .mockResolvedValueOnce(true);
 
-    const wrapper = mountNew();
-    await wrapper.find('input#title').setValue('Test');
-    await wrapper.find('input#price').setValue('5');
-    await wrapper.find('textarea#description').setValue('Desc');
-    await wrapper.find('form').trigger('submit');
-    await flushPromises();
-    expect(wrapper.text()).toContain('Error');
+    renderNew();
+    await fireEvent.update(screen.getByLabelText('Title'), 'Test');
+    await fireEvent.update(screen.getByLabelText('Price'), '5');
+    await fireEvent.update(screen.getByLabelText('Description'), 'Desc');
+    await fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
 
-    await wrapper.find('input#title').setValue('Test2');
-    await wrapper.find('form').trigger('submit');
-    await flushPromises();
-    expect(wrapper.find('.v-alert--type-error').exists()).toBe(false);
+    await waitFor(() => {
+      expect(screen.getByText('Error')).toBeInTheDocument();
+    });
+
+    await fireEvent.update(screen.getByLabelText('Title'), 'Test2');
+    await fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Error')).not.toBeInTheDocument();
+    });
   });
 });

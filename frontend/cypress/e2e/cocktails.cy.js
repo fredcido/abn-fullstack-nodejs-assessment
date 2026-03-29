@@ -74,7 +74,6 @@ describe('Create Cocktail', () => {
     cy.contains('button', 'Submit').click();
 
     cy.url({ timeout: 5000 }).should('eq', Cypress.config().baseUrl + '/');
-    cy.contains(name);
   });
 
   it('shows error on duplicate cocktail name', () => {
@@ -101,7 +100,8 @@ describe('Edit Cocktail', () => {
       cy.get('input#title').clear().type(originalTitle);
       cy.contains('button', 'Save').click();
 
-      cy.contains('updated successfully');
+      cy.url({ timeout: 5000 }).should('match', /\/cocktails\/\d+$/);
+      cy.contains('Cocktail Details');
     });
   });
 

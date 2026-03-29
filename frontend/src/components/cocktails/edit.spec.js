@@ -1,6 +1,6 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { waitFor, screen, fireEvent } from '@testing-library/vue';
+import { renderWithVuetify } from '@/test-utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { vuetifyPlugin } from '@/test-utils';
 import Edit from './edit.vue';
 
 const mockCocktail = {
@@ -29,73 +29,75 @@ describe('Edit Cocktail', () => {
     };
   });
 
-  function mountEdit() {
-    return mount(Edit, {
+  function renderEdit() {
+    return renderWithVuetify(Edit, {
       global: {
-        plugins: [vuetifyPlugin()],
         provide: { api },
       },
     });
   }
 
   it('loads cocktail data into the form', async () => {
-    const wrapper = mountEdit();
-    await flushPromises();
-    await wrapper.vm.$nextTick();
-
-    expect(wrapper.find('input#title').element.value).toBe('Virgin Mojito');
-    expect(wrapper.find('textarea#description').element.value).toBe('Minty and fresh');
+    renderEdit();
+    await waitFor(() => {
+      expect(screen.getByLabelText('Title')).toHaveValue('Virgin Mojito');
+      expect(screen.getByLabelText('Description')).toHaveValue('Minty and fresh');
+    });
   });
 
   it('shows success message and redirects after update', async () => {
     vi.useFakeTimers();
-    const wrapper = mountEdit();
-    await flushPromises();
-    await wrapper.vm.$nextTick();
+    renderEdit();
 
-    await wrapper.find('input#title').setValue('Updated Mojito');
-    await wrapper.find('form').trigger('submit');
-    await flushPromises();
+    await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue('Virgin Mojito'));
 
-    expect(wrapper.text()).toContain('Cocktail updated successfully!');
+    await fireEvent.update(screen.getByLabelText('Title'), 'Updated Mojito');
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Saved!')).toBeInTheDocument();
+    });
+
     expect(api.updateCocktail).toHaveBeenCalledWith('1', {
       title: 'Updated Mojito',
       price: 4.5,
       description: 'Minty and fresh',
     });
 
-    await vi.advanceTimersByTimeAsync(1500);
+    await vi.advanceTimersByTimeAsync(1000);
     expect(mockRouter.push).toHaveBeenCalledWith('/cocktails/1');
     vi.useRealTimers();
   });
 
   it('displays error on duplicate title', async () => {
     api.updateCocktail.mockRejectedValue(new Error('A cocktail with this title already exists'));
-    const wrapper = mountEdit();
-    await flushPromises();
-    await wrapper.vm.$nextTick();
+    renderEdit();
 
-    await wrapper.find('input#title').setValue('Nojito');
-    await wrapper.find('form').trigger('submit');
-    await flushPromises();
+    await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue('Virgin Mojito'));
 
-    expect(wrapper.text()).toContain('A cocktail with this title already exists');
+    await fireEvent.update(screen.getByLabelText('Title'), 'Nojito');
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('A cocktail with this title already exists')).toBeInTheDocument();
+    });
   });
 
   it('does not submit when title is cleared', async () => {
-    const wrapper = mountEdit();
-    await flushPromises();
-    await wrapper.vm.$nextTick();
+    renderEdit();
+    await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue('Virgin Mojito'));
 
-    await wrapper.find('input#title').setValue('');
-    await wrapper.find('form').trigger('submit');
-    await flushPromises();
+    await fireEvent.update(screen.getByLabelText('Title'), '');
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
+    await waitFor(() => {
+      expect(screen.getByText('Title is required')).toBeInTheDocument();
+    });
     expect(api.updateCocktail).not.toHaveBeenCalled();
   });
 
   it('shows loading state initially', () => {
-    const wrapper = mountEdit();
-    expect(wrapper.find('.v-progress-linear').exists()).toBe(true);
+    renderEdit();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
 });

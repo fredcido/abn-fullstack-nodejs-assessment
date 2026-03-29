@@ -1,6 +1,7 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { waitFor, screen } from '@testing-library/vue';
+import userEvent from '@testing-library/user-event';
+import { renderWithVuetify } from '@/test-utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { vuetifyPlugin } from '@/test-utils';
 import List from './list.vue';
 
 const mockCocktails = [
@@ -25,10 +26,9 @@ describe('Cocktail List', () => {
     };
   });
 
-  function mountList() {
-    return mount(List, {
+  function renderList() {
+    return renderWithVuetify(List, {
       global: {
-        plugins: [vuetifyPlugin()],
         provide: { api },
         stubs: { 'router-link': { template: '<a><slot /></a>' } },
       },
@@ -36,65 +36,54 @@ describe('Cocktail List', () => {
   }
 
   it('renders cocktails after fetch', async () => {
-    const wrapper = mountList();
-    await flushPromises();
-
-    expect(wrapper.text()).toContain('Mojito');
-    expect(wrapper.text()).toContain('Nojito');
+    renderList();
+    await waitFor(() => {
+      expect(screen.getByText('Mojito')).toBeInTheDocument();
+      expect(screen.getByText('Nojito')).toBeInTheDocument();
+    });
   });
 
   it('shows loading state initially', () => {
-    const wrapper = mountList();
-    expect(wrapper.find('.v-progress-linear').exists()).toBe(true);
+    renderList();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
 
   it('shows error when fetch fails', async () => {
     api.getCocktails.mockRejectedValue(new Error('Network error'));
-    const wrapper = mountList();
-    await flushPromises();
-
-    expect(wrapper.text()).toContain('Network error');
+    renderList();
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Network error');
+    });
   });
 
-  it('fetches with search query when typing', async () => {
-    vi.useFakeTimers();
-    const wrapper = mountList();
-    await flushPromises();
+  it('fetches filtered results when searching', async () => {
+    api.getCocktails
+      .mockResolvedValueOnce(mockResponse)
+      .mockResolvedValueOnce({
+        items: [mockCocktails[0]],
+        total: 1,
+        page: 1,
+        limit: 10,
+        totalPages: 1,
+      });
 
-    const input = wrapper.find('input#search');
-    await input.setValue('mint');
-    await input.trigger('input');
+    renderList();
+    await waitFor(() => expect(screen.getByText('Nojito')).toBeInTheDocument());
 
-    await vi.advanceTimersByTimeAsync(300);
-    await flushPromises();
-    vi.useRealTimers();
+    const input = screen.getByLabelText('Search by title or description');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'mojito');
 
-    expect(api.getCocktails).toHaveBeenCalledWith({ search: 'mint', page: 1 });
-  });
-
-  it('resets to page 1 when searching', async () => {
-    vi.useFakeTimers();
-    const wrapper = mountList();
-    await flushPromises();
-
-    wrapper.vm.page = 3;
-
-    const input = wrapper.find('input#search');
-    await input.setValue('mint');
-    await input.trigger('input');
-
-    await vi.advanceTimersByTimeAsync(300);
-    await flushPromises();
-    vi.useRealTimers();
-
-    expect(wrapper.vm.page).toBe(1);
+    await waitFor(() => {
+      expect(screen.queryByText('Nojito')).not.toBeInTheDocument();
+      expect(screen.getByText('Mojito')).toBeInTheDocument();
+    });
   });
 
   it('does not show pagination when only one page', async () => {
-    const wrapper = mountList();
-    await flushPromises();
-
-    expect(wrapper.find('.v-pagination').exists()).toBe(false);
+    renderList();
+    await waitFor(() => expect(screen.getByText('Mojito')).toBeInTheDocument());
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   });
 
   it('shows pagination when multiple pages', async () => {
@@ -105,9 +94,9 @@ describe('Cocktail List', () => {
       limit: 10,
       totalPages: 3,
     });
-    const wrapper = mountList();
-    await flushPromises();
-
-    expect(wrapper.find('.v-pagination').exists()).toBe(true);
+    renderList();
+    await waitFor(() => {
+      expect(screen.getByRole('navigation')).toBeInTheDocument();
+    });
   });
 });

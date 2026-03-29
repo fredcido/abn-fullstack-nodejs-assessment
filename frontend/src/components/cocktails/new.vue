@@ -1,7 +1,7 @@
 <template>
   <div>
     <h1 class="text-h4 mb-4">New Cocktail</h1>
-    <v-form ref="form" @submit.prevent="submitForm">
+    <v-form ref="formRef" @submit.prevent="submitForm">
       <v-text-field
         v-model="form.title"
         id="title"
@@ -31,44 +31,37 @@
         class="mb-2"
       />
       <v-alert v-if="error" type="error" class="mb-2">{{ error }}</v-alert>
-      <v-alert v-if="success" type="success" class="mb-2">{{ success }}</v-alert>
       <v-btn type="submit" color="primary">Submit</v-btn>
     </v-form>
   </div>
 </template>
 
 <script>
+import { ref, inject } from 'vue';
+import { useRouter } from 'vue-router';
+
 export default {
   name: 'NewCocktail',
-  inject: ['api'],
-  data() {
-    return {
-      form: {
-        title: '',
-        price: '',
-        description: ''
-      },
-      error: null,
-      success: null
-    };
-  },
-  methods: {
-    async submitForm() {
-      const { valid } = await this.$refs.form.validate();
+  setup() {
+    const api = inject('api');
+    const router = useRouter();
+    const formRef = ref(null);
+    const error = ref(null);
+    const form = ref({ title: '', price: '', description: '' });
+
+    const submitForm = async () => {
+      const { valid } = await formRef.value.validate();
       if (!valid) return;
-      this.error = null;
-      this.success = null;
+      error.value = null;
       try {
-        await this.api.createCocktail(this.form);
-        this.success = `Cocktail "${this.form.title}" created successfully!`;
-        this.form.title = '';
-        this.form.price = '';
-        this.form.description = '';
-        setTimeout(() => this.$router.push('/'), 1500);
-      } catch (error) {
-        this.error = error.message;
+        await api.createCocktail(form.value);
+        router.push('/');
+      } catch (err) {
+        error.value = err.message;
       }
-    }
-  }
+    };
+
+    return { formRef, form, error, submitForm };
+  },
 };
 </script>

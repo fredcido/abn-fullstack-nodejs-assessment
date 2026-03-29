@@ -76,8 +76,8 @@ export default {
       success.value = null;
       try {
         await api.updateCocktail(route.params.id, form.value);
-        success.value = 'Cocktail updated successfully!';
-        setTimeout(() => router.push(`/cocktails/${route.params.id}`), 1500);
+        success.value = 'Saved!';
+        setTimeout(() => router.push(`/cocktails/${route.params.id}`), 1000);
       } catch (err) {
         error.value = err.message;
       }

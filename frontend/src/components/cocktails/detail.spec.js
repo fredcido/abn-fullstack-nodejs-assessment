@@ -1,6 +1,6 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { waitFor, screen } from '@testing-library/vue';
+import { renderWithVuetify } from '@/test-utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { vuetifyPlugin } from '@/test-utils';
 import Detail from './detail.vue';
 
 vi.mock('vue-router', () => ({
@@ -24,10 +24,9 @@ describe('Cocktail Detail', () => {
     };
   });
 
-  function mountDetail() {
-    return mount(Detail, {
+  function renderDetail() {
+    return renderWithVuetify(Detail, {
       global: {
-        plugins: [vuetifyPlugin()],
         provide: { api },
         stubs: { 'router-link': { template: '<a><slot /></a>' } },
       },
@@ -35,31 +34,30 @@ describe('Cocktail Detail', () => {
   }
 
   it('renders cocktail details after fetch', async () => {
-    const wrapper = mountDetail();
-    await flushPromises();
-
-    expect(wrapper.text()).toContain('Virgin Mojito');
-    expect(wrapper.text()).toContain('A refreshing mix of mint and lime');
-    expect(wrapper.text()).toContain('4.5€');
+    renderDetail();
+    await waitFor(() => {
+      expect(screen.getByText('Virgin Mojito')).toBeInTheDocument();
+      expect(screen.getByText('A refreshing mix of mint and lime')).toBeInTheDocument();
+      expect(screen.getByText(/4\.5€/)).toBeInTheDocument();
+    });
   });
 
   it('fetches the correct cocktail by id', async () => {
-    mountDetail();
-    await flushPromises();
-
+    renderDetail();
+    await waitFor(() => expect(screen.getByText('Virgin Mojito')).toBeInTheDocument());
     expect(api.getCocktail).toHaveBeenCalledWith('1');
   });
 
   it('shows error when fetch fails', async () => {
     api.getCocktail.mockRejectedValue(new Error('Not found'));
-    const wrapper = mountDetail();
-    await flushPromises();
-
-    expect(wrapper.text()).toContain('Not found');
+    renderDetail();
+    await waitFor(() => {
+      expect(screen.getByText('Not found')).toBeInTheDocument();
+    });
   });
 
   it('shows loading state initially', () => {
-    const wrapper = mountDetail();
-    expect(wrapper.find('.v-progress-linear').exists()).toBe(true);
+    renderDetail();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
 });
