@@ -8,13 +8,13 @@ import { ElasticSearch } from '../elasticsearch.service';
 export class CocktailsService implements OnModuleInit {
   constructor(
     @InjectRepository(Cocktails)
-    private usersRepository: Repository<Cocktails>,
+    private cocktailsRepository: Repository<Cocktails>,
     private readonly elasticSearch: ElasticSearch,
   ) {}
 
   async onModuleInit() {
     await this.elasticSearch.createIndex();
-    const cocktails = await this.usersRepository.find();
+    const cocktails = await this.cocktailsRepository.find();
     for (const cocktail of cocktails) {
       await this.elasticSearch.indexCocktail(cocktail);
     }
@@ -26,27 +26,27 @@ export class CocktailsService implements OnModuleInit {
     if (search) {
       const { ids, total } = await this.elasticSearch.search(search, limit, skip);
       if (ids.length === 0) return { items: [], total: 0 };
-      const items = await this.usersRepository.find({ where: { id: In(ids) } });
+      const items = await this.cocktailsRepository.find({ where: { id: In(ids) } });
       return { items, total };
     }
 
-    const [items, total] = await this.usersRepository.findAndCount({ skip, take: limit });
+    const [items, total] = await this.cocktailsRepository.findAndCount({ skip, take: limit });
     return { items, total };
   }
 
   findOne(id: number): Promise<Cocktails | null> {
-    return this.usersRepository.findOneBy({ id });
+    return this.cocktailsRepository.findOneBy({ id });
   }
 
   async create(cocktail: Cocktails) {
-    const result = await this.usersRepository.insert(cocktail);
+    const result = await this.cocktailsRepository.insert(cocktail);
     const id = result.identifiers[0].id;
     await this.elasticSearch.indexCocktail({ ...cocktail, id });
     return result;
   }
 
   async update(id: number, cocktail: Partial<Cocktails>) {
-    await this.usersRepository.update(id, cocktail);
+    await this.cocktailsRepository.update(id, cocktail);
     const updated = await this.findOne(id);
     if (updated) {
       await this.elasticSearch.indexCocktail(updated);

@@ -17,23 +17,23 @@ export class PaginatedResponseDto<T> {
 }
 
 export class CreateCocktailDto {
-  @ApiProperty({ example: 'Mojito' })
+  @ApiProperty()
   title: string;
 
-  @ApiProperty({ example: 'A refreshing cocktail with lime and mint' })
+  @ApiProperty()
   description: string;
 
-  @ApiProperty({ example: 8 })
+  @ApiProperty()
   price: number;
 }
 
 export class UpdateCocktailDto {
-  @ApiPropertyOptional({ example: 'Mojito' })
+  @ApiPropertyOptional()
   title?: string;
 
-  @ApiPropertyOptional({ example: 'A refreshing cocktail with lime and mint' })
+  @ApiPropertyOptional()
   description?: string;
 
-  @ApiPropertyOptional({ example: 8 })
+  @ApiPropertyOptional()
   price?: number;
 }
