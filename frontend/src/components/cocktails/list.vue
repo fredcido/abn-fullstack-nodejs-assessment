@@ -4,11 +4,13 @@
     <div v-if="loading">Loading...</div>
     <div v-else-if="error">{{ error }}</div>
     <div v-else>
-        <label for="search">Search by description:</label>
-       <input type="text" id="search" />
+        <label for="search">Search by title or description:</label>
+       <input type="text" id="search" v-model="search" @input="onSearch" />
       <ul>
         <li v-for="item in data" :key="item.id">
+          <router-link :to="'/cocktails/' + item.id">
             <span style="font-weight: bold">{{ item.title }}</span> price: {{ item.price }}€
+          </router-link>
         </li>
       </ul>
     </div>
@@ -17,28 +19,31 @@
 </template>
 
 <script>
-import { ref, onMounted } from 'vue';
+import { ref, inject, onMounted } from 'vue';
 
 export default {
-  name: 'NewCocktail',
+  name: 'CocktailList',
   setup() {
+    const api = inject('api');
     const data = ref([]);
     const loading = ref(true);
     const error = ref(null);
+    const search = ref('');
+    let debounceTimer = null;
 
     const fetchData = async () => {
       try {
-        const response = await fetch('http://localhost:3000/cocktails');
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const jsonData = await response.json();
-        data.value = jsonData;
+        data.value = await api.getCocktails(search.value || undefined);
       } catch (err) {
         error.value = err.message;
       } finally {
         loading.value = false;
       }
+    };
+
+    const onSearch = () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(fetchData, 300);
     };
 
     onMounted(fetchData);
@@ -47,6 +52,8 @@ export default {
       data,
       loading,
       error,
+      search,
+      onSearch,
     };
   },
 };

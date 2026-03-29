@@ -13,6 +13,8 @@
         <label for="description">Description:</label>
         <textarea v-model="form.description" id="description" required></textarea>
       </div>
+      <p v-if="error" style="color: red">{{ error }}</p>
+      <p v-if="success" style="color: green">{{ success }}</p>
       <button type="submit">Submit</button>
     </form>
   </div>
@@ -20,40 +22,32 @@
 
 <script>
 export default {
-  name: 'ListCocktail',
+  name: 'NewCocktail',
+  inject: ['api'],
   data() {
     return {
       form: {
         title: '',
         price: '',
         description: ''
-      }
+      },
+      error: null,
+      success: null
     };
   },
   methods: {
     async submitForm() {
+      this.error = null;
+      this.success = null;
       try {
-        const response = await fetch('http://localhost:3000/cocktails', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(this.form)
-        });
-
-        if (!response.ok) {
-          throw new Error('Network response was not ok');
-        }
-
-        const data = await response.json();
-        console.log('Form submitted successfully:', data);
-        // Clear the form
+        await this.api.createCocktail(this.form);
+        this.success = `Cocktail "${this.form.title}" created successfully!`;
         this.form.title = '';
         this.form.price = '';
         this.form.description = '';
+        setTimeout(() => this.$router.push('/'), 1500);
       } catch (error) {
-        console.error('There was an error submitting the form:', error);
-        // Handle the error (e.g., show an error message)
+        this.error = error.message;
       }
     }
   }

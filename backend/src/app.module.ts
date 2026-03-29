@@ -14,6 +14,7 @@ import { ElasticSearch } from './elasticsearch.service';
     }),
     CocktailsModule,
   ],
-  providers: [ElasticSearch]
+  providers: [ElasticSearch],
+  exports: [ElasticSearch],
 })
 export class AppModule {}

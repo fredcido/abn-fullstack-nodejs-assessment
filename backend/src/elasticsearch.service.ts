@@ -1,16 +1,13 @@
 import { Injectable } from '@nestjs/common';
-
-
 import { Client as EsClient } from '@elastic/elasticsearch';
 
+const INDEX = 'cocktails';
 
 @Injectable()
 export class ElasticSearch {
-
   private client: EsClient;
 
-  constructor(
-  ) {
+  constructor() {
     this.client = new EsClient({ node: process.env.ELASTICSEARCH_HOST });
     this.checkConnection();
   }
@@ -24,4 +21,48 @@ export class ElasticSearch {
     }
   }
 
+  async createIndex() {
+    const exists = await this.client.indices.exists({ index: INDEX });
+    if (!exists) {
+      await this.client.indices.create({
+        index: INDEX,
+        body: {
+          mappings: {
+            properties: {
+              title: { type: 'text' },
+              description: { type: 'text' },
+            },
+          },
+        },
+      });
+    }
+  }
+
+  async indexCocktail(cocktail: { id: number; title: string; description: string }) {
+    await this.client.index({
+      index: INDEX,
+      id: String(cocktail.id),
+      body: {
+        title: cocktail.title,
+        description: cocktail.description,
+      },
+    });
+  }
+
+  async search(query: string): Promise<number[]> {
+    const result = await this.client.search({
+      index: INDEX,
+      body: {
+        query: {
+          multi_match: {
+            query,
+            fields: ['title', 'description'],
+            fuzziness: 'AUTO',
+          },
+        },
+      },
+    });
+
+    return result.hits.hits.map((hit) => Number(hit._id));
+  }
 }
