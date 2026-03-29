@@ -19,19 +19,19 @@ Feel free to add one additional features for bonus points, here are some suggest
 - OpenAPI documentation of APIs
 - Integration tests
 
-# Running tests
+# Development
 
-Unit tests for both backend and frontend:
+`make dev` starts the DB, ElasticSearch, backend and frontend all at once. You can also run things separately:
 
-```
-make test
-```
+- `make infra` — just the DB and ElasticSearch containers
+- `make dev-backend` — backend only (needs infra running)
+- `make dev-frontend` — frontend only
 
-E2E tests need the app running first (`make dev`), then:
+# Tests
 
-```
-make test-e2e
-```
+`make test` runs unit tests for both backend and frontend.
+
+`make test-e2e` runs Cypress E2E tests (needs the app running via `make dev` first).
 
 # API Documentation
 
