@@ -19,6 +19,20 @@ Feel free to add one additional features for bonus points, here are some suggest
 - OpenAPI documentation of APIs
 - Integration tests
 
+# Running tests
+
+Unit tests for both backend and frontend:
+
+```
+make test
+```
+
+E2E tests need the app running first (`make dev`), then:
+
+```
+make test-e2e
+```
+
 # API Documentation
 
 With the backend running, visit [http://localhost:3000/api](http://localhost:3000/api) for API docs.
