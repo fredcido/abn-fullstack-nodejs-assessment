@@ -1,4 +1,4 @@
-.PHONY: dev dev-backend dev-frontend infra test
+.PHONY: dev dev-backend dev-frontend infra test test-e2e
 
 infra:
 	docker compose up db elasticsearch -d
@@ -15,3 +15,6 @@ dev: infra
 test:
 	cd backend && npm test
 	cd frontend && npm test
+
+test-e2e:
+	cd frontend && npm run test:e2e

@@ -21,7 +21,7 @@ Feel free to add one additional features for bonus points, here are some suggest
 
 # API Documentation
 
-The backend includes OpenAPI (Swagger) documentation. With the backend running, visit [http://localhost:3000/api](http://localhost:3000/api) to browse and test all available endpoints interactively.
+With the backend running, visit [http://localhost:3000/api](http://localhost:3000/api) for API docs.
 
 # Provided boilerplate
 

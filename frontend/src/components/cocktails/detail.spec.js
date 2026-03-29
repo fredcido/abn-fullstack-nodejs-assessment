@@ -10,7 +10,7 @@ vi.mock('vue-router', () => ({
 const mockCocktail = {
   id: 1,
   title: 'Virgin Mojito',
-  description: 'A refreshing mix of mint and lime',
+  description: 'Muddled mint, lime juice, sugar, soda water',
   price: 4.5,
 };
 
@@ -37,7 +37,7 @@ describe('Cocktail Detail', () => {
     renderDetail();
     await waitFor(() => {
       expect(screen.getByText('Virgin Mojito')).toBeInTheDocument();
-      expect(screen.getByText('A refreshing mix of mint and lime')).toBeInTheDocument();
+      expect(screen.getByText('Muddled mint, lime juice, sugar, soda water')).toBeInTheDocument();
       expect(screen.getByText(/4\.5€/)).toBeInTheDocument();
     });
   });
