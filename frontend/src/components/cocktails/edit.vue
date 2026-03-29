@@ -2,13 +2,13 @@
   <div>
     <h1 class="text-h4 mb-4">Edit Cocktail</h1>
     <v-progress-linear v-if="loading" indeterminate />
-    <v-form v-else @submit.prevent="submitForm">
+    <v-form v-else ref="formRef" @submit.prevent="submitForm">
       <v-text-field
         v-model="form.title"
         id="title"
         label="Title"
+        :rules="[v => !!v || 'Title is required']"
         variant="outlined"
-        required
         class="mb-2"
       />
       <v-text-field
@@ -19,16 +19,16 @@
         min="0"
         step="0.01"
         prefix="€"
+        :rules="[v => v !== '' && v !== null || 'Price is required', v => v >= 0 || 'Price must be positive']"
         variant="outlined"
-        required
         class="mb-2"
       />
       <v-textarea
         v-model="form.description"
         id="description"
         label="Description"
+        :rules="[v => !!v || 'Description is required']"
         variant="outlined"
-        required
         class="mb-2"
       />
       <v-alert v-if="error" type="error" class="mb-2">{{ error }}</v-alert>
@@ -51,6 +51,7 @@ export default {
     const loading = ref(true);
     const error = ref(null);
     const success = ref(null);
+    const formRef = ref(null);
     const form = ref({ title: '', price: '', description: '' });
 
     const fetchCocktail = async () => {
@@ -69,6 +70,8 @@ export default {
     };
 
     const submitForm = async () => {
+      const { valid } = await formRef.value.validate();
+      if (!valid) return;
       error.value = null;
       success.value = null;
       try {
@@ -82,7 +85,7 @@ export default {
 
     onMounted(fetchCocktail);
 
-    return { form, loading, error, success, submitForm };
+    return { formRef, form, loading, error, success, submitForm };
   },
 };
 </script>

@@ -61,6 +61,14 @@ describe('New Cocktail', () => {
     expect(wrapper.text()).toContain('A cocktail with this title already exists');
   });
 
+  it('does not submit when form is empty', async () => {
+    const wrapper = mountNew();
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(api.createCocktail).not.toHaveBeenCalled();
+  });
+
   it('clears previous error on new submit', async () => {
     api.createCocktail
       .mockRejectedValueOnce(new Error('Error'))

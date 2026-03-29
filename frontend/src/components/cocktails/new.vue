@@ -1,13 +1,13 @@
 <template>
   <div>
     <h1 class="text-h4 mb-4">New Cocktail</h1>
-    <v-form @submit.prevent="submitForm">
+    <v-form ref="form" @submit.prevent="submitForm">
       <v-text-field
         v-model="form.title"
         id="title"
         label="Title"
+        :rules="[v => !!v || 'Title is required']"
         variant="outlined"
-        required
         class="mb-2"
       />
       <v-text-field
@@ -18,16 +18,16 @@
         min="0"
         step="0.01"
         prefix="€"
+        :rules="[v => v !== '' && v !== null || 'Price is required', v => v >= 0 || 'Price must be positive']"
         variant="outlined"
-        required
         class="mb-2"
       />
       <v-textarea
         v-model="form.description"
         id="description"
         label="Description"
+        :rules="[v => !!v || 'Description is required']"
         variant="outlined"
-        required
         class="mb-2"
       />
       <v-alert v-if="error" type="error" class="mb-2">{{ error }}</v-alert>
@@ -54,6 +54,8 @@ export default {
   },
   methods: {
     async submitForm() {
+      const { valid } = await this.$refs.form.validate();
+      if (!valid) return;
       this.error = null;
       this.success = null;
       try {

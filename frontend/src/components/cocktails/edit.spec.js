@@ -82,6 +82,18 @@ describe('Edit Cocktail', () => {
     expect(wrapper.text()).toContain('A cocktail with this title already exists');
   });
 
+  it('does not submit when title is cleared', async () => {
+    const wrapper = mountEdit();
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+
+    await wrapper.find('input#title').setValue('');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(api.updateCocktail).not.toHaveBeenCalled();
+  });
+
   it('shows loading state initially', () => {
     const wrapper = mountEdit();
     expect(wrapper.find('.v-progress-linear').exists()).toBe(true);
