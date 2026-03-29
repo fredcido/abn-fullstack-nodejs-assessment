@@ -7,7 +7,6 @@ async function bootstrap() {
 
   const config = new DocumentBuilder()
     .setTitle('Cocktails API')
-    .setDescription('API for managing cocktail recipes')
     .setVersion('1.0')
     .build();
   const document = SwaggerModule.createDocument(app, config);

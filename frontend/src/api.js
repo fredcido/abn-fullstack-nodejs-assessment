@@ -8,7 +8,7 @@ export default {
     params.set('limit', String(limit));
     const response = await fetch(`${BASE_URL}/cocktails?${params}`);
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      throw new Error(response.statusText || 'Request failed');
     }
     return response.json();
   },
@@ -16,7 +16,7 @@ export default {
   async getCocktail(id) {
     const response = await fetch(`${BASE_URL}/cocktails/${id}`);
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      throw new Error(response.statusText || 'Request failed');
     }
     return response.json();
   },

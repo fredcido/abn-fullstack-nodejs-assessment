@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, Put, Query, NotFoundException, ConflictException } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiTags, ApiQuery } from '@nestjs/swagger';
 import { QueryFailedError } from 'typeorm';
 import { Cocktails } from './cocktails.entity';
 import { CocktailsService } from './cocktails.service';
@@ -11,6 +11,9 @@ export class CocktailsController {
   constructor(private readonly cocktailsService: CocktailsService) {}
 
   @Get()
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
   async searchCocktails(
     @Query('search') search?: string,
     @Query('page') page?: string,
